@@ -598,14 +598,15 @@ label.f input,label.f select,label.f textarea{font-size:1rem;font-weight:400;let
 </section>
 
 <section class="step" id="done" hidden>
-  <h2>Thank you</h2>
-  <div class="callout ok" id="done-msg">Opening your email…</div>
+  <h2>One more step: email us your signed PDF</h2>
+  <div class="callout warn" id="done-msg">Not sent yet. Your signed authority is ready as a PDF. Please send it to us in the two steps below.</div>
   <div class="steps">
-    <div><b>1</b><span>Your email app opens with the completed authority already addressed to <b>hello@otwayretreats.com.au</b>. <b>Press Send there</b>: it has not been sent until you do. If no email opens, tap <b>Copy the details</b>, open your email, paste, and send it to hello@otwayretreats.com.au with the subject shown below. We reply to confirm every authority we receive.</span></div>
-    <div><b>2</b><span>Want a copy for your records? Tap <b>Download PDF copy</b>.</span></div>
+    <div><b>1</b><span>Tap <b>Email my signed PDF</b>. On a phone, choose your <b>Mail</b> app (or Gmail/Outlook) from the list: the signed PDF is attached for you. Then type <b>hello@otwayretreats.com.au</b> in the To box (tap <b>Copy our address</b> below if it helps) and press <b>Send</b>. On a computer the PDF downloads and your email opens: attach the PDF from your downloads, then press Send.</span></div>
+    <div><b>2</b><span>It has not reached us until you press Send. We reply to every authority we receive, so if you have not heard from us within one business day, it has not arrived: tap <b>Email the details as text</b> instead and send that.</span></div>
     <div><b>3</b><span>Pay the set-up by direct deposit (details in section 09). We'll confirm receipt, countersign, and book the set-up visit and photos.</span></div>
   </div>
-  <div class="row" style="margin-top:10px"><button class="primary" id="btn-mail">Open email</button><button id="btn-copy">Copy the details</button><button class="quiet" id="btn-pdf-again">Download PDF copy</button><a id="mail-anchor" class="chip" target="_blank" rel="noopener" hidden href="#">Mail link</a><a id="pdf-anchor" class="chip" target="_blank" rel="noopener" hidden href="#">PDF</a></div>
+  <div class="row" style="margin-top:10px"><button class="primary" id="btn-sharepdf">Email my signed PDF</button><button id="btn-copyaddr">Copy our address</button></div>
+  <div class="row" style="margin-top:8px"><button id="btn-mail">Email the details as text</button><button id="btn-copy">Copy the details</button><button class="quiet" id="btn-pdf-again">Download PDF copy</button><a id="mail-anchor" class="chip" target="_blank" rel="noopener" hidden href="#">Mail link</a><a id="pdf-anchor" class="chip" target="_blank" rel="noopener" hidden href="#">PDF</a></div>
   <p class="note" id="mail-subject"></p>
   <details class="incl"><summary>Everything you entered, as text</summary><div class="body"><pre class="summary" id="summary"></pre></div></details>
 </section>
@@ -809,7 +810,7 @@ const subject=()=>`Authority – ${CFG.address}, ${CFG.suburb} – ${val('sign1_
 const mailBody=()=>`Hi Mikhala,\n\nHere is our completed management authority for ${CFG.address}.\n\n`+summaryText();
 const mailHref=()=>'mailto:hello@otwayretreats.com.au?subject='+encodeURIComponent(subject())+'&body='+encodeURIComponent(mailBody());
 function setDone(msg,ok){const d=$('done-msg');d.textContent=msg;d.className='callout '+(ok?'ok':'warn');}
-async function send(){
+async function send(opts){opts=opts||{};
   /* Nothing is sent by this page itself: the owner's own email app has to send it. Open that app pre-addressed to us with the whole
      authority in the message (24 Nov 2026: the phone share sheet came first before, which loses our address and reads as "sent" when it isn't). */
   try{if(!pdfBlob)makePdf();}catch(e){pdfBlob=null;}
@@ -822,6 +823,7 @@ async function send(){
     setDone('Sent to Otway Retreats. A confirmation email will arrive at '+(val('owner_email')||'your email address')+' within a few minutes. If it has not arrived within the hour, tap "Open email" below and send it to us from your own email.',true);return true;
   }catch(e){}}
   const NOT_YET='Not sent yet. Your email app should now be open with the completed authority addressed to hello@otwayretreats.com.au: press Send there. We reply to every authority we receive, so if you have not heard from us within one business day it has not reached us. In that case tap "Copy the details" below, paste them into an email to hello@otwayretreats.com.au and send that.';
+  if(opts.auto){return false;}   /* stopgap flow: the owner starts the email with the buttons below */
   if(window.top===window){location.href=mailHref();setDone(NOT_YET,false);return true;}
   let w=null;try{w=window.open(mailHref(),'_blank');}catch(e){w=null;}
   if(w){setDone(NOT_YET,false);return true;}
@@ -835,11 +837,33 @@ $('btn-submit').onclick=async()=>{
   if(probs.length){pb.hidden=false;pb.innerHTML='<b>A few things before we can take this:</b><br>'+probs.map(p=>'· '+p).join('<br>');pb.scrollIntoView({behavior:'smooth',block:'center'});return;}
   pb.hidden=true;$('btn-submit').disabled=true;
   signedAt=new Date().toLocaleString('en-AU');pdfBlob=null;
+  try{makePdf();}catch(e){pdfBlob=null;}
   $('summary').textContent=summaryText();$('mail-subject').textContent='Send to: hello@otwayretreats.com.au · Subject: '+subject();$('done').hidden=false;
   $('done').scrollIntoView({behavior:'smooth'});
-  await send();$('dock-note').textContent='Now send it from your email';
+  /* Direct delivery when set up (gen/submit_url.txt); otherwise the owner sends the signed PDF from their own email app (button below). */
+  await send({auto:true});
+  $('dock-note').textContent='Now email us the signed PDF';
   $('btn-submit').disabled=false;$('btn-submit').textContent='Sign & send again';
 };
+/* Stopgap flow (7 Dec 2026): lead with the signed PDF. Phones: share sheet with the PDF, subject and a short note, so the owner only picks Mail and types our address.
+   Computers / no file sharing: download the PDF and open the email with the details as text, telling them to attach it. Never says "sent". */
+$('btn-sharepdf').onclick=async()=>{
+  try{if(!pdfBlob)makePdf();}catch(e){toast('Could not create the PDF: '+(e.message||e));return;}
+  try{
+    if(navigator.share&&navigator.canShare){
+      const f=new File([pdfBlob],pdfName,{type:'application/pdf'});
+      if(navigator.canShare({files:[f]})){
+        await navigator.share({files:[f],title:subject(),text:'To: hello@otwayretreats.com.au\n\nHi Mikhala, here is our signed management authority for '+CFG.address+'.'});
+        setDone('Almost there: the PDF was handed to your email app. It has not reached us until you press Send there (to hello@otwayretreats.com.au). We reply to every authority we receive: if you have not heard within one business day, tap "Email the details as text".',false);
+        return;
+      }
+    }
+  }catch(e){if(e&&e.name==='AbortError'){setDone('Not sent yet. Tap "Email my signed PDF" again and choose your email app.',false);return;}}
+  try{await deliver();}catch(e){}
+  setTimeout(()=>{try{location.href=mailHref();}catch(e){}},600);
+  setDone('Not sent yet. The signed PDF has been saved/opened: attach it to the email that opens (To: hello@otwayretreats.com.au) and press Send. The details are also in the email text, so if you cannot attach the PDF just press Send. We reply to every authority we receive.',false);
+};
+$('btn-copyaddr').onclick=()=>{const t='hello@otwayretreats.com.au';if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(()=>toast('Copied: '+t)).catch(()=>toast('Our address: '+t));else toast('Our address: '+t);};
 $('btn-pdf-again').onclick=async()=>{try{await deliver();}catch(e){toast('Could not create the PDF: '+(e.message||e));}};$('btn-mail').onclick=mailto;
 $('btn-copy').onclick=()=>{const t=summaryText();if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(()=>toast('Copied')).catch(()=>toast('Select the text and copy'));else toast('Select the text and copy');};
 })();
