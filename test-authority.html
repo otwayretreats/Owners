@@ -822,14 +822,15 @@ async function send(){
   setDone('Couldn\'t open your mail app from here. Tap "Copy the details", open your email and paste them into a message to hello@otwayretreats.com.au (subject below) – or try the mail link.',false);
   return false;
 }
-/* online-submit v1 */
+/* online-submit v2 */
 const FLOW={url: "https://default6b233b70baf945328e4fae6f390e76.29.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/30/workflows/3d26bf11322b4a6c91e0edbf0d980515/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=G_0ebuH0B1PSTljzTmBPM5TF3UDocXDE56dcVh9oIJU",token: "OtwAuth7kQ2mX9vR4tL8nZ3pW6yB1cH5dJ0"};
 function blobToB64(b){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=()=>rej(r.error);r.readAsDataURL(b);});}
+function payItems(){const t=$('setup_total');if(!t)return '';return Array.from(t.closest('tbody').querySelectorAll('tr')).filter(r=>!r.contains(t)&&getComputedStyle(r).opacity!=='0.4'&&r.style.opacity!=='.4').map(r=>{const c=r.querySelectorAll('td');return c.length>1?c[0].textContent.trim()+': '+c[1].textContent.trim():'';}).filter(Boolean).join('\n');}
 async function submitOnline(){
   if(!FLOW.url||!navigator.onLine)return false;
   try{
     if(!pdfBlob)makePdf();
-    const payload={token:FLOW.token,address:CFG.address+', '+CFG.suburb,ownerName:val('owner_names')||val('sign1_name'),ownerEmail:val('owner_email'),signedBy:val('sign1_name')+($('two_signers').checked&&val('sign2_name')?' and '+val('sign2_name'):''),signedAt:signedAt,pdf:await blobToB64(pdfBlob)};
+    const payload={token:FLOW.token,address:CFG.address+', '+CFG.suburb,ownerName:val('owner_names')||val('sign1_name'),ownerEmail:val('owner_email'),signedBy:val('sign1_name')+($('two_signers').checked&&val('sign2_name')?' and '+val('sign2_name'):''),signedAt:signedAt,pdfName:pdfName,payMethod:(document.querySelector('input[name="pay"]:checked')||{}).value||'deposit',payRef:(val('sign1_name').split(/\s+/).pop()||'').replace(/[^A-Za-z'-]/g,''),payItems:payItems(),payTotal:($('setup_total')||{}).textContent||'',pdf:await blobToB64(pdfBlob)};
     const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),60000);
     const r=await fetch(FLOW.url,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(payload),signal:ctl.signal});
     clearTimeout(t);
