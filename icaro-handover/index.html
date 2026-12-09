@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Icaro Daily Handover</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chango&family=Manrope:wght@400;600;700;800&display=swap">
+<style>
+:root{
+  --bg:#F6E9DC; --alt:#E6D8C9; --raised:#FFFFFF; --heading:#93392B; --ink:#241210; --body:#4A3830; --muted:#6B5448;
+  --accent:#93392B; --accent-ink:#F6E9DC; --apricot:#D9846A; --line:#DCCAB8; --ok:#4E6B3A; --mark:#F2C2AE;
+  --display:"Chango","Arial Black",system-ui,sans-serif;
+  --text:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--body);font-family:var(--text);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
+.wrap{max-width:680px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left,0px)) 120px}
+header{background:var(--accent);color:var(--accent-ink);padding:calc(env(safe-area-inset-top,0px) + 22px) 0 20px}
+header h1{font-family:var(--display);font-weight:400;font-size:30px;margin:0;line-height:1.1}
+header p{margin:6px 0 0;opacity:.9;font-size:14px}
+section{background:var(--raised);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px}
+h2{margin:0 0 10px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--heading)}
+label{display:block;font-weight:600;font-size:14px;color:var(--ink);margin:10px 0 4px}
+input[type=text],input[type=date],input[type=time],select,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+textarea{min-height:76px;resize:vertical}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:9px 16px;font:inherit;font-weight:600;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.entry{border:1px dashed var(--line);border-radius:12px;padding:12px;margin-top:10px;position:relative}
+.entry .x{position:absolute;top:6px;right:8px;border:0;background:none;color:var(--muted);font-size:22px;cursor:pointer;line-height:1}
+.add{margin-top:10px;border:1px solid var(--accent);color:var(--accent);background:none;border-radius:10px;padding:9px 14px;font:inherit;font-weight:700;cursor:pointer}
+.none{display:flex;align-items:center;gap:8px;font-weight:600;color:var(--muted);margin:0 0 4px;font-size:14px}
+.check{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px;color:var(--ink)}
+.check:last-child{border-bottom:0}
+.check input,.none input{width:20px;height:20px;accent-color:var(--accent);flex:none;margin-top:2px}
+.note{font-size:13px;color:var(--muted);margin:8px 0 0}
+.warn{background:var(--mark);color:var(--ink);border-radius:10px;padding:10px 12px;font-size:14px;margin-top:10px}
+.actions{position:fixed;left:0;right:0;bottom:0;background:var(--alt);border-top:1px solid var(--line);padding:12px max(16px,env(safe-area-inset-left,0px)) calc(12px + env(safe-area-inset-bottom,0px))}
+.actions .in{max-width:680px;margin:0 auto;display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px}
+.btn{border:0;border-radius:12px;padding:13px 10px;font:inherit;font-weight:800;cursor:pointer;background:var(--raised);color:var(--accent);border:1px solid var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-ink)}
+.toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-weight:700;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+.err{color:var(--accent);font-weight:700;font-size:14px;margin-top:6px;display:none}
+:focus-visible{outline:2px solid var(--apricot);outline-offset:2px}
+</style>
+</head>
+<body>
+<header><div class="wrap" style="padding-bottom:0">
+  <h1>Icaro Handover</h1>
+  <p>Fill in at pack-down every night, then tap Send.</p>
+</div></header>
+
+<main class="wrap">
+  <section>
+    <h2>The day</h2>
+    <div class="row2">
+      <div><label for="date">Date</label><input type="date" id="date"></div>
+      <div><label for="sup">Supervisor</label><input type="text" id="sup" placeholder="Your name" autocomplete="name"></div>
+    </div>
+    <label>How was it?</label>
+    <div class="chips" id="vibe">
+      <button type="button" class="chip" aria-pressed="false">Quiet</button>
+      <button type="button" class="chip" aria-pressed="false">Steady</button>
+      <button type="button" class="chip" aria-pressed="false">Busy</button>
+      <button type="button" class="chip" aria-pressed="false">Slammed</button>
+    </div>
+    <label for="covers">Dinner covers (if open tonight)</label>
+    <input type="text" id="covers" inputmode="numeric" placeholder="e.g. 42">
+    <div class="err" id="err1">Please add the date and your name.</div>
+  </section>
+
+  <section>
+    <h2>Shift changes</h2>
+    <label class="none"><input type="checkbox" id="noShift"> No changes – everyone worked their rostered times</label>
+    <div id="shifts"></div>
+    <button type="button" class="add" id="addShift">+ Add a shift change</button>
+    <p class="note">Anyone sent home early, asked to stay back or called in early. Put their actual times.</p>
+  </section>
+
+  <section>
+    <h2>Breaks not taken</h2>
+    <label class="none"><input type="checkbox" id="noBreak"> All breaks taken</label>
+    <div id="breaks"></div>
+    <button type="button" class="add" id="addBreak">+ Add a missed break</button>
+    <div class="warn">On shifts of 5+ hours, the 30-min break is <b>deducted automatically</b>. It's only paid if you cleared it today and it's listed here.</div>
+  </section>
+
+  <section>
+    <h2>Incidents</h2>
+    <label class="none"><input type="checkbox" id="noInc"> No incidents</label>
+    <textarea id="inc" placeholder="Injuries, customer complaints, breakages, equipment faults, anything unusual – what happened and what you did"></textarea>
+  </section>
+
+  <section>
+    <h2>Low stock / to order</h2>
+    <textarea id="stock" placeholder="Anything running low for service"></textarea>
+  </section>
+
+  <section>
+    <h2>Quiet-week jobs done today</h2>
+    <div id="jobs"></div>
+    <label for="jobsOther">Other jobs done</label>
+    <input type="text" id="jobsOther" placeholder="Anything else">
+  </section>
+
+  <section>
+    <h2>Notes for tomorrow</h2>
+    <textarea id="notes" placeholder="Prep needed, bookings, anything the next team should know"></textarea>
+  </section>
+
+  <p class="note" style="text-align:center;margin-top:18px">Your answers stay on this device until you send. After sending, tap <b>Start fresh</b> at the bottom.</p>
+  <p style="text-align:center"><button type="button" class="add" id="reset">Start fresh</button></p>
+</main>
+
+<div class="actions"><div class="in">
+  <button type="button" class="btn primary" id="sendEmail">Send by email</button>
+  <button type="button" class="btn" id="sendWa">WhatsApp</button>
+  <button type="button" class="btn" id="copy">Copy</button>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<template id="tShift">
+  <div class="entry">
+    <button type="button" class="x" aria-label="Remove">×</button>
+    <label>Staff name</label><input type="text" data-k="name">
+    <label>What changed</label>
+    <select data-k="type">
+      <option>Sent home early (quiet)</option>
+      <option>Stayed back (busy)</option>
+      <option>Called in early</option>
+      <option>Started late</option>
+      <option>Other</option>
+    </select>
+    <div class="row2">
+      <div><label>Actual start</label><input type="time" data-k="start"></div>
+      <div><label>Actual finish</label><input type="time" data-k="finish"></div>
+    </div>
+    <label>Reason / note</label><input type="text" data-k="reason">
+  </div>
+</template>
+<template id="tBreak">
+  <div class="entry">
+    <button type="button" class="x" aria-label="Remove">×</button>
+    <label>Staff name</label><input type="text" data-k="name">
+    <label>Why no break?</label><input type="text" data-k="reason">
+    <label class="none" style="margin-top:10px;color:var(--ink)"><input type="checkbox" data-k="cleared"> I cleared this on the day</label>
+  </div>
+</template>
+
+<script>
+(function(){
+  var TO = "mikhala@icaro.au", CC = "talisha@otwayretreats.com.au", KEY = "icaroHandoverDraft";
+  var JOBS = [
+    "Cafe cupboards deep cleaned & organised","Cool room deep clean","Kitchen deep clean","Dry stock deep clean & sort",
+    "Kitchen ice freezer sorted (bagged ice only)","Grout – pink tile sink / bar fronts","Toilets deep clean",
+    "Fridge vents & AC filters","Op shop cleaned & organised","Stocktake – packaging & Xmas supplies",
+    "Op shop fridges/freezers sorted","Op shop vacuums fixed","Packaging restocked (low items flagged)"
+  ];
+  var $ = function(id){ return document.getElementById(id); };
+
+  // jobs list
+  JOBS.forEach(function(j, i){
+    var l = document.createElement("label"); l.className = "check";
+    var c = document.createElement("input"); c.type = "checkbox"; c.dataset.job = i;
+    var s = document.createElement("span"); s.textContent = j;
+    l.appendChild(c); l.appendChild(s); $("jobs").appendChild(l);
+  });
+
+  // vibe chips
+  $("vibe").addEventListener("click", function(e){
+    if (!e.target.classList.contains("chip")) return;
+    var on = e.target.getAttribute("aria-pressed") !== "true";
+    [].forEach.call($("vibe").children, function(b){ b.setAttribute("aria-pressed", "false"); });
+    e.target.setAttribute("aria-pressed", on ? "true" : "false"); save();
+  });
+
+  function addEntry(tplId, boxId, data){
+    var node = $(tplId).content.firstElementChild.cloneNode(true);
+    node.querySelector(".x").onclick = function(){ node.remove(); save(); };
+    if (data) node.querySelectorAll("[data-k]").forEach(function(f){
+      if (f.type === "checkbox") f.checked = !!data[f.dataset.k]; else if (data[f.dataset.k] != null) f.value = data[f.dataset.k];
+    });
+    $(boxId).appendChild(node);
+    return node;
+  }
+  $("addShift").onclick = function(){ $("noShift").checked = false; addEntry("tShift","shifts").querySelector("input").focus(); save(); };
+  $("addBreak").onclick = function(){ $("noBreak").checked = false; addEntry("tBreak","breaks").querySelector("input").focus(); save(); };
+
+  function entries(boxId){
+    return [].map.call($(boxId).children, function(n){
+      var o = {}; n.querySelectorAll("[data-k]").forEach(function(f){ o[f.dataset.k] = f.type === "checkbox" ? f.checked : f.value.trim(); });
+      return o;
+    });
+  }
+  function state(){
+    var vibe = ""; [].forEach.call($("vibe").children, function(b){ if (b.getAttribute("aria-pressed") === "true") vibe = b.textContent; });
+    return {
+      date: $("date").value, sup: $("sup").value.trim(), vibe: vibe, covers: $("covers").value.trim(),
+      noShift: $("noShift").checked, shifts: entries("shifts"),
+      noBreak: $("noBreak").checked, breaks: entries("breaks"),
+      noInc: $("noInc").checked, inc: $("inc").value.trim(), stock: $("stock").value.trim(),
+      jobs: [].filter.call(document.querySelectorAll("[data-job]"), function(c){ return c.checked; }).map(function(c){ return +c.dataset.job; }),
+      jobsOther: $("jobsOther").value.trim(), notes: $("notes").value.trim()
+    };
+  }
+  function save(){ try { localStorage.setItem(KEY, JSON.stringify(state())); } catch(e){} }
+  function load(){
+    var s = null; try { s = JSON.parse(localStorage.getItem(KEY) || "null"); } catch(e){}
+    if (!s) { $("date").value = today(); return; }
+    $("date").value = s.date || today(); $("sup").value = s.sup || ""; $("covers").value = s.covers || "";
+    [].forEach.call($("vibe").children, function(b){ b.setAttribute("aria-pressed", b.textContent === s.vibe ? "true" : "false"); });
+    $("noShift").checked = !!s.noShift; (s.shifts || []).forEach(function(d){ addEntry("tShift","shifts",d); });
+    $("noBreak").checked = !!s.noBreak; (s.breaks || []).forEach(function(d){ addEntry("tBreak","breaks",d); });
+    $("noInc").checked = !!s.noInc; $("inc").value = s.inc || ""; $("stock").value = s.stock || "";
+    (s.jobs || []).forEach(function(i){ var c = document.querySelector('[data-job="'+i+'"]'); if (c) c.checked = true; });
+    $("jobsOther").value = s.jobsOther || ""; $("notes").value = s.notes || "";
+  }
+  function today(){ var d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0,10); }
+  function nice(iso){
+    if (!iso) return ""; var p = iso.split("-"); var d = new Date(+p[0], +p[1]-1, +p[2]);
+    return d.toLocaleDateString("en-AU", { weekday:"short", day:"numeric", month:"short", year:"numeric" });
+  }
+  function t12(v){ if (!v) return "?"; var h = +v.slice(0,2), m = v.slice(3); return ((h % 12) || 12) + ":" + m + (h < 12 ? "am" : "pm"); }
+
+  function compose(){
+    var s = state(), L = [];
+    L.push("ICARO HANDOVER – " + nice(s.date));
+    L.push("Supervisor: " + (s.sup || "-"));
+    L.push("Day: " + (s.vibe || "-") + (s.covers ? " | Dinner covers: " + s.covers : ""));
+    L.push("");
+    L.push("SHIFT CHANGES");
+    var sh = s.shifts.filter(function(x){ return x.name; });
+    if (!sh.length) L.push(s.noShift ? "None" : "None listed");
+    sh.forEach(function(x){ L.push("- " + x.name + ": " + x.type + ", actual " + t12(x.start) + "–" + t12(x.finish) + (x.reason ? " (" + x.reason + ")" : "")); });
+    L.push("");
+    L.push("BREAKS NOT TAKEN");
+    var br = s.breaks.filter(function(x){ return x.name; });
+    if (!br.length) L.push(s.noBreak ? "All taken" : "None listed");
+    br.forEach(function(x){ L.push("- " + x.name + ": " + (x.reason || "no reason given") + " – " + (x.cleared ? "CLEARED by supervisor" : "NOT cleared (stays deducted)")); });
+    L.push("");
+    L.push("INCIDENTS");
+    L.push(s.inc || (s.noInc ? "None" : "None listed"));
+    L.push("");
+    L.push("LOW STOCK / TO ORDER");
+    L.push(s.stock || "Nothing flagged");
+    L.push("");
+    L.push("JOBS DONE");
+    var j = s.jobs.map(function(i){ return "- " + JOBS[i]; });
+    if (s.jobsOther) j.push("- " + s.jobsOther);
+    L.push(j.length ? j.join("\n") : "None");
+    L.push("");
+    L.push("NOTES FOR TOMORROW");
+    L.push(s.notes || "-");
+    return { subject: "Icaro handover – " + nice(s.date) + (s.sup ? " – " + s.sup : ""), body: L.join("\n") };
+  }
+  function ok(){
+    var good = $("date").value && $("sup").value.trim();
+    $("err1").style.display = good ? "none" : "block";
+    if (!good) $("sup").scrollIntoView({ behavior:"smooth", block:"center" });
+    return good;
+  }
+  function toast(t){ var el = $("toast"); el.textContent = t; el.classList.add("on"); setTimeout(function(){ el.classList.remove("on"); }, 2200); }
+
+  $("sendEmail").onclick = function(){
+    if (!ok()) return; var m = compose();
+    location.href = "mailto:" + TO + "?cc=" + encodeURIComponent(CC) + "&subject=" + encodeURIComponent(m.subject) + "&body=" + encodeURIComponent(m.body);
+  };
+  $("sendWa").onclick = function(){
+    if (!ok()) return; var m = compose();
+    window.open("https://wa.me/?text=" + encodeURIComponent(m.body), "_blank");
+  };
+  $("copy").onclick = function(){
+    if (!ok()) return; var txt = compose().body;
+    var done = function(){ toast("Copied – paste it into an email or WhatsApp"); };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(txt).then(done, fallback); else fallback();
+    function fallback(){ var t = document.createElement("textarea"); t.value = txt; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); done(); } catch(e){ toast("Couldn't copy"); } t.remove(); }
+  };
+  $("reset").onclick = function(){
+    var b = $("reset");
+    if (b.dataset.arm !== "1") { b.dataset.arm = "1"; b.textContent = "Tap again to clear everything"; setTimeout(function(){ b.dataset.arm = ""; b.textContent = "Start fresh"; }, 3000); return; }
+    try { localStorage.removeItem(KEY); } catch(e){}
+    location.reload();
+  };
+
+  document.addEventListener("input", save);
+  document.addEventListener("change", save);
+  load();
+})();
+</script>
+</body>
+</html>
